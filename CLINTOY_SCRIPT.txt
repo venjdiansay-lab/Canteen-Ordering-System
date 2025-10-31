@@ -1,0 +1,40 @@
+CANTEEN ORDERING SYSTEM — CLINTOY SCRIPT (PLAIN TEXT)
+
+OVERVIEW
+Console-based canteen with separate queues (MEAL, DRINK, DESSERT).
+Design patterns applied: Chain (Validate → Queue → Assign → Serve), Strategy (category pricing/notes),
+Observer (cashier/kitchen notifications), Singleton (OrderManager), Utility (OrderNumberGenerator).
+
+PACKAGE MAP
+- com.canteenorder.chain: Handler, OrderValidationHandler, QueueHandler, CashierAssignmentHandler, ServeHandler
+- com.canteenorder.model: LineItem, OrderRequest
+- com.canteenorder.strategy: OrderStrategy, MealStrategy, DrinkStrategy, DessertStrategy
+- com.canteenorder.observer: Notifier, CanteenObserver, CashierObserver, KitchenObserver
+- com.canteenorder.util: OrderManager (Singleton), OrderNumberGenerator (Utility)
+- com.canteenorder.Main: menu and composition root
+
+FLOW (PLACE ORDER)
+1) OrderValidationHandler ensures customer + items; derives category if AUTO.
+2) QueueHandler assigns order number and enqueues by category.
+3) CashierAssignmentHandler selects cashier via round-robin.
+4) Notifier broadcasts "Order queued".
+
+FLOW (SERVE ORDER)
+1) Main dequeues next by category.
+2) ServeHandler executes category Strategy (pricing + note) and sets total.
+3) Notifier broadcasts "Order served".
+
+UML ALIGNMENT
+- Chain of Responsibility: OrderValidationHandler → QueueHandler → CashierAssignmentHandler → ServeHandler.
+- Strategy: OrderStrategy with MealStrategy, DrinkStrategy, DessertStrategy.
+- Observer: Notifier (subject) with CanteenObserver, CashierObserver, KitchenObserver.
+- Model: OrderRequest (customer, items, category, orderNumber, cashier, total, note), LineItem (name, qty).
+- Singleton + Utility: OrderManager + OrderNumberGenerator.
+
+NOTES ON PRICING
+- Meal defaults: fried chicken 80, burger 60, spaghetti 70, rice meal 75; default 75 if unknown.
+- Drink defaults: coke 30, water 20, juice 35, iced tea 32; default 25 if unknown.
+- Dessert defaults: ice cream 50, cake 70, halo-halo 65, brownie 45; default 45 if unknown.
+
+RUN INSTRUCTIONS
+See README.md for compile/run steps.

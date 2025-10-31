@@ -1,0 +1,93 @@
+@startuml
+title Canteen Ordering System (PlantUML)
+
+package "chain" {
+  abstract class Handler {
+    - next: Handler
+    + setNext(next: Handler): Handler
+    + handle(req: OrderRequest): void
+    # process(req: OrderRequest): boolean
+  }
+
+  class OrderValidationHandler
+  class QueueHandler
+  class CashierAssignmentHandler
+  class ServeHandler
+
+  Handler <|-- OrderValidationHandler
+  Handler <|-- QueueHandler
+  Handler <|-- CashierAssignmentHandler
+  Handler <|-- ServeHandler
+}
+
+package "strategy" {
+  interface OrderStrategy {
+    + computeTotal(req: OrderRequest): double
+    + prepareNote(req: OrderRequest): String
+  }
+  class MealStrategy
+  class DrinkStrategy
+  class DessertStrategy
+
+  OrderStrategy <|.. MealStrategy
+  OrderStrategy <|.. DrinkStrategy
+  OrderStrategy <|.. DessertStrategy
+}
+
+package "observer" {
+  interface CanteenObserver {
+    + onOrderEvent(req: OrderRequest, event: String): void
+  }
+  class Notifier {
+    - observers: List<CanteenObserver>
+    + subscribe(o: CanteenObserver): void
+    + unsubscribe(o: CanteenObserver): void
+    + broadcast(req: OrderRequest, event: String): void
+  }
+  class CashierObserver
+  class KitchenObserver
+
+  CanteenObserver <|.. CashierObserver
+  CanteenObserver <|.. KitchenObserver
+  Notifier --> CanteenObserver : manages >
+}
+
+package "model" {
+  class LineItem {
+    - name: String
+    - quantity: int
+  }
+  class OrderRequest {
+    - customerName: String
+    - items: List<LineItem>
+    - category: String
+    - orderNumber: String
+    - assignedCashier: String
+    - totalAmount: double
+    - serveNote: String
+    - notifier: Notifier
+  }
+}
+
+package "util" {
+  class OrderNumberGenerator
+  class OrderManager {
+    - queues: Map<String, Deque<OrderRequest>>
+    - cashiers: Map<String, List<String>>
+    - rrIndex: Map<String, Integer>
+    + enqueue(cat: String, req: OrderRequest): void
+    + dequeue(cat: String): OrderRequest
+    + snapshot(cat: String): List<OrderRequest>
+    + assignCashier(cat: String): String
+  }
+}
+
+Main --> Handler : composes >
+Main --> Notifier : composes >
+QueueHandler --> OrderNumberGenerator : uses >
+QueueHandler --> OrderManager : uses >
+CashierAssignmentHandler --> OrderManager : uses >
+ServeHandler --> OrderStrategy : selects >
+OrderRequest --> Notifier : optional
+
+@enduml
